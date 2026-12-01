@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RPG Лут</title>
+<script src="https://telegram.org"></script>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  :root {
+    --rarity-color: #9d4edd;
+    --rarity-glow: rgba(157, 78, 221, 0.4);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(circle at center, #1f1a29 0%, #09080c 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 16px;
+    font-family: 'Lora', serif;
+  }
+
+  .rpg-card {
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(160deg, #1d1726 0%, #110d17 60%, #1a1224 100%);
+    border: 2px solid var(--rarity-color);
+    border-radius: 14px;
+    padding: 20px;
+    color: #e0d8e8;
+    position: relative;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.9), 0 0 25px var(--rarity-glow);
+    transition: all 0.3s ease;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .icon-box {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    background: radial-gradient(circle, #36253d 0%, #140d17 100%);
+    border: 2px solid var(--rarity-color);
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 36px;
+    box-shadow: 0 0 15px var(--rarity-glow);
+  }
+
+  .stack-count {
+    position: absolute;
+    bottom: 2px;
+    right: 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 1px 1px 2px #000;
+  }
+
+  .title-area h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    margin: 0 0 4px 0;
+    color: var(--rarity-color);
+    text-shadow: 0 0 10px var(--rarity-glow);
+  }
+
+  .subtitle { font-size: 12px; color: #a395b3; }
+  .ilvl { color: #ffca3a; font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+
+  .stat-block { font-size: 13.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 8px; }
+  .buff { color: #52f25d; }
+  .proc { color: #4cc9f0; }
+  .debuff { color: #ff595e; font-style: italic; }
+
+  .lore {
+    margin-top: 14px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.35);
+    border-left: 2px solid #ffca3a;
+    font-style: italic;
+    font-size: 12.5px;
+    color: #e6c260;
+    line-height: 1.45;
+  }
+
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 12px;
+    color: #9c8ea8;
+  }
+
+  .action-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    background: var(--rarity-color);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    box-shadow: 0 4px 15px var(--rarity-glow);
+  }
+  .action-btn:active { transform: scale(0.97); }
+</style>
+</head>
+<body>
+
+<div class="rpg-card">
+  <div class="header">
+    <div class="icon-box">
+      <span id="item-icon">❓</span>
+      <span class="stack-count" id="item-stack"></span>
+    </div>
+    <div class="title-area">
+      <h1 id="item-name">Загрузка...</h1>
+      <div class="subtitle" id="item-type">Неизвестный предмет</div>
+    </div>
+  </div>
+
+  <div class="ilvl" id="item-ilvl"></div>
+  <div class="stat-block" id="item-stats"></div>
+  <div class="lore" id="item-lore"></div>
+
+  <div class="footer">
+    <span id="item-req"></span>
+    <span id="item-price"></span>
+  </div>
+
+  <button class="action-btn" id="item-btn" onclick="useItem()">Использовать</button>
+</div>
+
+<script>
+  // === 1. ЦВЕТА РЕДКОСТИ ===
+  const RARITY_STYLES = {
+    common:    { color: '#9d9d9d', glow: 'rgba(157, 157, 157, 0.3)', label: 'Обычный' },
+    uncommon:  { color: '#1eff00', glow: 'rgba(30, 255, 0, 0.3)',    label: 'Необычный' },
+    rare:      { color: '#0070dd', glow: 'rgba(0, 112, 221, 0.4)',   label: 'Редкий' },
+    epic:      { color: '#a335ee', glow: 'rgba(163, 53, 238, 0.45)', label: 'Эпический' },
+    legendary: { color: '#ff8000', glow: 'rgba(255, 128, 0, 0.5)',   label: 'Легендарный' }
+  };
+
+  // === 2. БАЗА ТВОЕГО ЛУТА (Добавляй новые предметы сюда) ===
+  const LOOT_DB = {
+    "bulka": {
+      name: "Молочная Булка с Маком",
+      rarity: "epic",
+      type: "Выпечка",
+      icon: "🥖",
+      stack: 20,
+      ilvl: 45,
+      req: "Требуется уровень: 40",
+      price: "1 зол. 45 сер.",
+      btnText: "Откусить булку",
+      useMessage: "Вы откусили булку! Восстановлено 350 HP и 150 MP.",
+      lore: "«Испеченная в печи старого трактирщика на парном молоке лунных коров.»",
+      stats: [
+        { type: "buff", text: "✦ Использование: Восстанавливает 350 HP и 150 MP." },
+        { type: "buff", text: "✦ Сытость: +15 к Выносливости на 30 мин." },
+        { type: "debuff", text: "☠ Маковая улика: -5 к Скрытности (мак в зубах)." }
+      ]
+    },
+    "mech": {
+      name: "Клинок Пепельного Короля",
+      rarity: "legendary",
+      type: "Двуручный меч",
+      icon: "🗡️",
+      stack: 1,
+      ilvl: 80,
+      req: "Требуется уровень: 75",
+      price: "450 зол.",
+      btnText: "Взмахнуть клинком",
+      useMessage: "Клинок вспыхнул багровым пламенем! (+50 к урону от огня)",
+      lore: "«Выкован в сердце угасающего вулкана. Всё ещё хранит жар последней битвы.»",
+      stats: [
+        { type: "buff", text: "✦ Урон: 145 – 210 (Скорость 3.4)" },
+        { type: "buff", text: "✦ +45 к Силе и +30 к Критическому удару." },
+        { type: "proc", text: "❖ При ударе: Шанс 15% поджечь врага на 6 сек." }
+      ]
+    }
+  };
+
+  // === 3. ЛОГИКА ЗАГРУЗКИ В TELEGRAM ===
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  // Получаем ID предмета из ссылки Telegram (?startapp=ID) или обычной ссылки (?item=ID)
+  const urlParams = new URLSearchParams(window.location.search);
+  const itemId = tg.initDataUnsafe?.start_param || urlParams.get('item') || 'bulka';
+  const item = LOOT_DB[itemId] || LOOT_DB['bulka'];
+
+  let currentStack = item.stack;
+
+  // Применяем цвета редкости
+  const style = RARITY_STYLES[item.rarity] || RARITY_STYLES.common;
+  document.documentElement.style.setProperty('--rarity-color', style.color);
+  document.documentElement.style.setProperty('--rarity-glow', style.glow);
+
+  // Заполняем карточку
+  document.getElementById('item-icon').innerText = item.icon;
+  document.getElementById('item-name').innerText = item.name;
+  document.getElementById('item-type').innerText = `${style.label} • ${item.type}`;
+  document.getElementById('item-ilvl').innerText = `Уровень предмета: ${item.ilvl}`;
+  document.getElementById('item-req').innerText = item.req;
+  document.getElementById('item-price').innerText = `Цена: ${item.price}`;
+  document.getElementById('item-lore').innerText = item.lore;
+  document.getElementById('item-btn').innerText = item.btnText;
+  if (currentStack > 1) document.getElementById('item-stack').innerText = currentStack;
+
+  const statsContainer = document.getElementById('item-stats');
+  item.stats.forEach(s => {
+    const div = document.createElement('div');
+    div.className = s.type;
+    div.innerText = s.text;
+    statsContainer.appendChild(div);
+  });
+
+  function useItem() {
+    // Вибрация на телефоне
+    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+    
+    if (currentStack > 1) {
+      currentStack--;
+      document.getElementById('item-stack').innerText = currentStack;
+    }
+    tg.showAlert(item.useMessage);
+  }
+</script>
+</body>
+</html>
