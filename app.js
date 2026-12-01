@@ -2,45 +2,44 @@
 let GameState = {
   resources: { gold: 450, gems: 30, food: 15 },
   activeTab: "team",
-  selectedHeroId: "baker_knight",
+  selectedHeroId: "blade_vanguard",
   roster: [
     {
-      uid: "baker_knight",
+      uid: "blade_vanguard",
       level: 1,
-      equipment: { weapon: null, armor: null, accessory: null, snack: "item_start_bun" }
+      equipment: { weapon: "item_start_sword", armor: null, accessory: null, snack: "item_start_relic" }
     },
     {
-      uid: "rogue_rat",
+      uid: "shadow_reaper",
       level: 1,
-      equipment: { weapon: "item_start_sword", armor: null, accessory: null, snack: null }
+      equipment: { weapon: null, armor: null, accessory: null, snack: null }
     },
     {
-      uid: "pyro_witch",
+      uid: "astral_mage",
       level: 1,
       equipment: { weapon: null, armor: null, accessory: null, snack: null }
     }
   ],
   inventory: [
-    // Стартовый эпический предмет: та самая Булка!
     {
-      uid: "item_start_bun",
-      baseId: "bun",
+      uid: "item_start_relic",
+      baseId: "relic",
       rarity: "epic",
-      name: "Молочная Булка с Маком",
+      name: "Астральная Сфера Затмения",
       ilvl: 10,
-      stats: { hp: 140, def: 12, spd: 3 },
-      proc: "«Хрустящая корочка»: 10% шанс снять усталость в бою.",
-      lore: "«Испеченная в печи старого трактирщика на парном молоке лунных коров.»"
+      stats: { hp: 130, atk: 18, def: 10 },
+      proc: "«Танец Теней»: повышает критический урон при атаке.",
+      lore: "«Осколок древнего кристалла, пульсирующий фиолетовым пламенем.»"
     },
     {
       uid: "item_start_sword",
-      baseId: "sword",
+      baseId: "katana",
       rarity: "rare",
-      name: "Пылающий Клинок",
+      name: "Алый Клинок Шторма",
       ilvl: 8,
-      stats: { atk: 28, crit: 6 },
-      proc: null,
-      lore: "Клинок, раскалённый в пекарской печи."
+      stats: { atk: 32, crit: 7 },
+      proc: "«Рывок Ветра»: ускоряет заполнение шкалы хода.",
+      lore: "Клинок, заряженный энергией грозового фронта."
     }
   ]
 };
@@ -50,11 +49,11 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
 function saveGame() {
-  localStorage.setItem("rpg_loot_save_v1", JSON.stringify(GameState));
+  localStorage.setItem("rpg_loot_save_v2", JSON.stringify(GameState));
 }
 
 function loadGame() {
-  const saved = localStorage.getItem("rpg_loot_save_v1");
+  const saved = localStorage.getItem("rpg_loot_save_v2");
   if (saved) GameState = JSON.parse(saved);
 }
 
@@ -74,7 +73,6 @@ function generateRandomItem(forcedRarity = null) {
   const fullName = `${prefix.name} ${base.name} ${suffix.name}`.trim();
   const stats = {};
 
-  // Суммируем базу + префикс + суффикс и умножаем на редкость
   const allSources = [base.baseStats, prefix.bonus, suffix.bonus];
   allSources.forEach(src => {
     for (let stat in src) {
@@ -111,7 +109,6 @@ function getHeroTotalStats(heroSave) {
     crit: Math.round(tpl.baseStats.crit + tpl.growth.crit * lvlBonus)
   };
 
-  // Прибавляем статы всех надетых предметов
   for (let slot in heroSave.equipment) {
     const itemUid = heroSave.equipment[slot];
     if (!itemUid) continue;
@@ -123,7 +120,6 @@ function getHeroTotalStats(heroSave) {
     }
   }
 
-  // Формула Боевой Мощи
   total.power = total.hp + (total.atk * 5) + (total.def * 4) + (total.spd * 6) + (total.crit * 8);
   return total;
 }
@@ -157,8 +153,8 @@ function renderCurrentScreen() {
     container.innerHTML = `
       <div class="panel">
         <h2>🏰 Главное меню</h2>
-        <p class="muted">Твой отряд готов к вылазке. Перейди во вкладку <b>«Команда»</b>, чтобы осмотреть бойцов и экипировку.</p>
-        <button class="primary-btn" onclick="testDrop()">🎁 Тест: Выбить случайный лут в сумку</button>
+        <p class="muted">Твой отряд готов к вылазке. Перейди во вкладку <b>«Команда»</b>, чтобы осмотреть бойцов и снаряжение.</p>
+        <button class="primary-btn" onclick="testDrop()">🎁 Тест: Выбить случайный артефакт</button>
         <button class="secondary-btn" style="margin-top:10px" onclick="resetSave()">🔄 Сбросить сохранение</button>
       </div>`;
   } else {
@@ -177,7 +173,7 @@ function testDrop() {
 }
 
 function resetSave() {
-  localStorage.removeItem("rpg_loot_save_v1");
+  localStorage.removeItem("rpg_loot_save_v2");
   location.reload();
 }
 // === ЭКРАН «КОМАНДА» И ДЕТАЛЬНОЕ ОКНО ГЕРОЯ ===
@@ -188,7 +184,6 @@ function renderTeamScreen(container) {
   const rarColor = DB.rarities[tpl.rarity].color;
   const lvlCost = activeHero.level * 50;
 
-  // Верхний выбор бойцов команды
   let rosterHtml = `<div class="roster-strip">`;
   GameState.roster.forEach(h => {
     const hTpl = DB.heroes[h.uid];
@@ -201,10 +196,9 @@ function renderTeamScreen(container) {
   });
   rosterHtml += `</div>`;
 
-  // 4 слота экипировки
   const slots = ["weapon", "armor", "accessory", "snack"];
-  const slotLabels = { weapon: "Оружие", armor: "Броня", accessory: "Аксессуар", snack: "Перекус" };
-  const slotIcons = { weapon: "🗡️", armor: "🛡️", accessory: "💍", snack: "🥖" };
+  const slotLabels = { weapon: "Оружие", armor: "Броня", accessory: "Аксессуар", snack: "Реликвия" };
+  const slotIcons = { weapon: "⚔️", armor: "🛡️", accessory: "🔮", snack: "💠" };
 
   let slotsHtml = `<div class="equip-grid">`;
   slots.forEach(slotKey => {
@@ -217,7 +211,7 @@ function renderTeamScreen(container) {
           <span class="slot-icon">${DB.itemBases[eqItem.baseId].icon}</span>
           <div class="slot-info">
             <div class="slot-title" style="color:${c}">${eqItem.name}</div>
-            <div class="slot-sub">iLvl ${eqItem.ilvl} • Нажми для осмотра</div>
+            <div class="slot-sub">iLvl ${eqItem.ilvl} • Осмотреть</div>
           </div>
         </div>`;
     } else {
@@ -226,14 +220,13 @@ function renderTeamScreen(container) {
           <span class="slot-icon">${slotIcons[slotKey]}</span>
           <div class="slot-info">
             <div class="slot-title">${slotLabels[slotKey]}</div>
-            <div class="slot-sub">Пусто (выбери ниже)</div>
+            <div class="slot-sub">Пусто</div>
           </div>
         </div>`;
     }
   });
   slotsHtml += `</div>`;
 
-  // Инвентарь (рюкзак)
   let invHtml = `<div class="inv-grid">`;
   GameState.inventory.forEach(item => {
     const c = DB.rarities[item.rarity].color;
@@ -272,10 +265,10 @@ function renderTeamScreen(container) {
         ⬆️ Повысить уровень (${lvlCost} 💰)
       </button>
 
-      <h3>Экипировка героя</h3>
+      <h3>Снаряжение героя</h3>
       ${slotsHtml}
 
-      <h3>Рюкзак отряда (${GameState.inventory.length})</h3>
+      <h3>Инвентарь отряда (${GameState.inventory.length})</h3>
       ${invHtml}
     </div>
   `;
@@ -290,7 +283,7 @@ function levelUpHero(uid) {
   const hero = GameState.roster.find(h => h.uid === uid);
   const cost = hero.level * 50;
   if (GameState.resources.gold < cost) {
-    alert("Недостаточно золота! Выбей и продай лишний лут в Главном меню.");
+    alert("Недостаточно золота! Распыли лишнее снаряжение из инвентаря.");
     return;
   }
   GameState.resources.gold -= cost;
@@ -357,7 +350,6 @@ function equipItem(itemUid) {
   const item = GameState.inventory.find(i => i.uid === itemUid);
   const slot = DB.itemBases[item.baseId].slot;
 
-  // Снимаем предмет с другого героя, если он был надет на него
   GameState.roster.forEach(h => {
     if (h.equipment[slot] === itemUid) h.equipment[slot] = null;
   });
@@ -392,6 +384,5 @@ function sellItem(itemUid) {
   renderCurrentScreen();
 }
 
-// Запуск при старте
 loadGame();
 renderCurrentScreen();
