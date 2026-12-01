@@ -153,7 +153,6 @@
 </div>
 
 <script>
-  // === 1. ЦВЕТА РЕДКОСТИ ===
   const RARITY_STYLES = {
     common:    { color: '#9d9d9d', glow: 'rgba(157, 157, 157, 0.3)', label: 'Обычный' },
     uncommon:  { color: '#1eff00', glow: 'rgba(30, 255, 0, 0.3)',    label: 'Необычный' },
@@ -162,7 +161,6 @@
     legendary: { color: '#ff8000', glow: 'rgba(255, 128, 0, 0.5)',   label: 'Легендарный' }
   };
 
-  // === 2. БАЗА ТВОЕГО ЛУТА (Добавляй новые предметы сюда) ===
   const LOOT_DB = {
     "bulka": {
       name: "Молочная Булка с Маком",
@@ -175,10 +173,11 @@
       price: "1 зол. 45 сер.",
       btnText: "Откусить булку",
       useMessage: "Вы откусили булку! Восстановлено 350 HP и 150 MP.",
-      lore: "«Испеченная в печи старого трактирщика на парном молоке лунных коров.»",
+      lore: "«Испеченная в печи старого трактирщика на парном молоке лунных коров. Аромат этой булки способен остановить кровопролитную битву.»",
       stats: [
         { type: "buff", text: "✦ Использование: Восстанавливает 350 HP и 150 MP." },
-        { type: "buff", text: "✦ Сытость: +15 к Выносливости на 30 мин." },
+        { type: "buff", text: "✦ Сытость: +15 к Выносливости и +10 к Интеллекту (30 мин)." },
+        { type: "proc", text: "❖ Хрустящая корочка: 10% шанс найти изюминку (+15% скорости)." },
         { type: "debuff", text: "☠ Маковая улика: -5 к Скрытности (мак в зубах)." }
       ]
     },
@@ -202,24 +201,23 @@
     }
   };
 
-  // === 3. ЛОГИКА ЗАГРУЗКИ В TELEGRAM ===
-  const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
 
-  // Получаем ID предмета из ссылки Telegram (?startapp=ID) или обычной ссылки (?item=ID)
   const urlParams = new URLSearchParams(window.location.search);
-  const itemId = tg.initDataUnsafe?.start_param || urlParams.get('item') || 'bulka';
+  const startParam = tg && tg.initDataUnsafe ? tg.initDataUnsafe.start_param : null;
+  const itemId = startParam || urlParams.get('item') || 'bulka';
   const item = LOOT_DB[itemId] || LOOT_DB['bulka'];
 
   let currentStack = item.stack;
 
-  // Применяем цвета редкости
   const style = RARITY_STYLES[item.rarity] || RARITY_STYLES.common;
   document.documentElement.style.setProperty('--rarity-color', style.color);
   document.documentElement.style.setProperty('--rarity-glow', style.glow);
 
-  // Заполняем карточку
   document.getElementById('item-icon').innerText = item.icon;
   document.getElementById('item-name').innerText = item.name;
   document.getElementById('item-type').innerText = `${style.label} • ${item.type}`;
@@ -239,14 +237,16 @@
   });
 
   function useItem() {
-    // Вибрация на телефоне
-    if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-    
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
     if (currentStack > 1) {
       currentStack--;
       document.getElementById('item-stack').innerText = currentStack;
     }
-    tg.showAlert(item.useMessage);
+    if (tg) {
+      tg.showAlert(item.useMessage);
+    } else {
+      alert(item.useMessage);
+    }
   }
 </script>
 </body>
