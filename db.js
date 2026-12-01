@@ -1,82 +1,82 @@
 const DB = {
-  // === 1. РЕДКОСТИ (Множители статов и цвета) ===
+  // === 1. РЕДКОСТИ (Ранги как в аниме-РПГ) ===
   rarities: {
-    common:    { name: "Обычный",     color: "#9d9d9d", mult: 1.0, sell: 15 },
-    uncommon:  { name: "Необычный",   color: "#1eff00", mult: 1.3, sell: 35 },
-    rare:      { name: "Редкий",      color: "#0070dd", mult: 1.7, sell: 80 },
-    epic:      { name: "Эпический",   color: "#a335ee", mult: 2.3, sell: 200 },
-    legendary: { name: "Легендарный", color: "#ff8000", mult: 3.2, sell: 500 }
+    common:    { name: "Ранг D • Обычный",     color: "#9d9d9d", mult: 1.0, sell: 15 },
+    uncommon:  { name: "Ранг C • Необычный",   color: "#1eff00", mult: 1.3, sell: 35 },
+    rare:      { name: "Ранг B • Редкий",      color: "#0070dd", mult: 1.7, sell: 80 },
+    epic:      { name: "Ранг A • Эпический",   color: "#a335ee", mult: 2.3, sell: 200 },
+    legendary: { name: "Ранг S • Легендарный", color: "#ff8000", mult: 3.2, sell: 500 }
   },
 
-  // === 2. БАЗОВЫЕ ШАБЛОНЫ ПРЕДМЕТОВ ===
+  // === 2. БАЗОВЫЕ ШАБЛОНЫ СНАРЯЖЕНИЯ ===
   itemBases: {
-    sword: {
-      name: "Клинок", slot: "weapon", slotName: "Оружие", icon: "🗡️",
-      baseStats: { atk: 14, crit: 2 },
-      lore: "Надёжная сталь, видавшая немало стычек."
+    katana: {
+      name: "Клинок", slot: "weapon", slotName: "Оружие", icon: "⚔️",
+      baseStats: { atk: 16, crit: 3 },
+      lore: "Изогнутое лезвие, выкованное из звездной стали мастерами Востока."
     },
-    shield_armor: {
-      name: "Кираса", slot: "armor", slotName: "Броня", icon: "🛡️",
-      baseStats: { hp: 90, def: 8 },
-      lore: "Тяжёлые пластины, гасящие удар врага."
+    plate: {
+      name: "Доспех Стража", slot: "armor", slotName: "Броня", icon: "🛡️",
+      baseStats: { hp: 100, def: 9 },
+      lore: "Лёгкие мифриловые пластины, не сковывающие движений в бою."
     },
-    ring: {
-      name: "Перстень", slot: "accessory", slotName: "Аксессуар", icon: "💍",
-      baseStats: { spd: 4, crit: 4 },
-      lore: "Тёплый металл пульсирует в такт сердцу."
+    amulet: {
+      name: "Талисман Духа", slot: "accessory", slotName: "Аксессуар", icon: "🔮",
+      baseStats: { spd: 5, crit: 4 },
+      lore: "Кристалл резонирует с духовной энергией владельца."
     },
-    bun: {
-      name: "Молочная Булка", slot: "snack", slotName: "Перекус", icon: "🥖",
-      baseStats: { hp: 60, def: 4 },
-      lore: "Испечена на парном молоке лунных коров."
+    relic: {
+      name: "Сфера Маны", slot: "snack", slotName: "Реликвия", icon: "💠",
+      baseStats: { hp: 70, atk: 5, def: 4 },
+      lore: "Древний артефакт, высвобождающий скрытый резерв сил на грани поражения."
     }
   },
 
-  // === 3. ПРЕФИКСЫ (Сборная часть №1) ===
+  // === 3. ПРЕФИКСЫ (Стихии и ауры) ===
   prefixes: [
-    { id: "rusty",   name: "Потёртый",   bonus: { atk: 2, hp: 10 } },
-    { id: "milk",    name: "Парной",     bonus: { hp: 35, def: 3 } },
-    { id: "flame",   name: "Пылающий",   bonus: { atk: 8, crit: 3 } },
-    { id: "swift",   name: "Стремительный", bonus: { spd: 5, atk: 3 } },
-    { id: "ancient", name: "Древний",    bonus: { hp: 50, atk: 6, def: 4 } }
+    { id: "iron",    name: "Закалённый",    bonus: { atk: 3, def: 2 } },
+    { id: "azure",   name: "Лазурный",      bonus: { spd: 5, crit: 2 } },
+    { id: "crimson", name: "Алый",          bonus: { atk: 9, crit: 4 } },
+    { id: "astral",  name: "Астральный",    bonus: { hp: 45, def: 4 } },
+    { id: "void",    name: "Теневой",       bonus: { atk: 7, spd: 4, crit: 3 } }
   ],
 
-  // === 4. СУФФИКСЫ (Сборная часть №2 + особые свойства) ===
+  // === 4. СУФФИКСЫ (Особые техники и пробуждения) ===
   suffixes: [
-    { id: "none",   name: "",            bonus: {}, proc: null },
-    { id: "poppy",  name: "с Маком",     bonus: { spd: 3, hp: 20 }, proc: "«Маковая улика»: +10% к скорости, но мак застревает в зубах." },
-    { id: "titan",  name: "Титана",      bonus: { hp: 80, def: 6 }, proc: "«Каменная кожа»: снижает входящий крит." },
-    { id: "fury",   name: "Ярости",      bonus: { atk: 10, crit: 5 }, proc: "«Кровавый угар»: криты бьют больнее." }
+    { id: "none",     name: "",                bonus: {}, proc: null },
+    { id: "eclipse",  name: "Затмения",        bonus: { atk: 12, crit: 5 }, proc: "«Танец Теней»: повышает критический урон при атаке." },
+    { id: "aegis",    name: "Небесного Щита",  bonus: { hp: 90, def: 7 },  proc: "«Барьер Эгиды»: поглощает часть входящего урона." },
+    { id: "tempest",  name: "Шторма",          bonus: { spd: 6, atk: 5 },  proc: "«Рывок Ветра»: ускоряет заполнение шкалы хода." }
   ],
 
-  // === 5. ШАБЛОНЫ ГЕРОЕВ ===
+  // === 5. ШАБЛОНЫ ГЕРОЕВ (Аниме-архетипы) ===
   heroes: {
-    baker_knight: {
-      name: "Сэр Батон",
-      role: "Танк / Пекарь",
-      icon: "👨‍🍳",
+    blade_vanguard: {
+      name: "Кайто Рен",
+      role: "Мечник Авангарда",
+      icon: "🗡️",
       rarity: "epic",
-      baseStats: { hp: 320, atk: 24, def: 16, spd: 9, crit: 5 },
-      growth:    { hp: 45,  atk: 4,  def: 3,  spd: 0.5, crit: 0.2 },
-      bio: "Бывший королевский пекарь, вышедший защищать королевство с противнем и молочными булками."
+      baseStats: { hp: 310, atk: 28, def: 15, spd: 11, crit: 7 },
+      growth:    { hp: 42,  atk: 5,  def: 2.5, spd: 0.6, crit: 0.3 },
+      bio: "Наследник школы клинка Небесного Рассечения. Сдерживает натиск врагов на передовой."
     },
-    rogue_rat: {
-      name: "Шмыг Крошколов",
-      role: "Убийца",
+    shadow_reaper: {
+      name: "Юкино Куро",
+      role: "Теневой Ассасин",
       icon: "🥷",
       rarity: "rare",
-      baseStats: { hp: 210, atk: 38, def: 8, spd: 15, crit: 14 },
-      growth:    { hp: 28,  atk: 7,  def: 1.5, spd: 1, crit: 0.5 },
-      bio: "Чует свежую выпечку и золото за три лиги. Бьёт первым и всегда в спину."
+      baseStats: { hp: 215, atk: 40, def: 8, spd: 16, crit: 15 },
+      growth:    { hp: 28,  atk: 7.5, def: 1.5, spd: 1.1, crit: 0.6 },
+      bio: "Мастер скрытых клинков из клана Ночи. Наносит смертельные криты до того, как враг успеет среагировать."
     },
-    pyro_witch: {
-      name: "Агния Печная",
-      role: "Маг Огня",
+    astral_mage: {
+      name: "Ирэн Повелительница Драконов",
+      role: "Архимаг Звёзд",
       icon: "🧙‍♀️",
       rarity: "legendary",
-      baseStats: { hp: 240, atk: 46, def: 10, spd: 12, crit: 10 },
-      growth:    { hp: 32,  atk: 9,  def: 2,  spd: 0.8, crit: 0.4 },
-      bio: "Способна испечь армию врагов до хрустящей корочки одним щелчком пальцев."
+      baseStats: { hp: 235, atk: 48, def: 10, spd: 12, crit: 11 },
+      growth:    { hp: 30,  atk: 9.5, def: 2,  spd: 0.8, crit: 0.5 },
+      bio: "Повелительница астральной магии, обрушивающая на врагов звездопад чистой энергии."
     }
   }
 };
